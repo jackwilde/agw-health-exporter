@@ -30,6 +30,7 @@ LABEL org.opencontainers.image.title="Azure Application Gateway Health Exporter"
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
+ENV EXPORTER_RUNTIME=container
 
 COPY --from=builder /agw-health-exporter /agw-health-exporter
 

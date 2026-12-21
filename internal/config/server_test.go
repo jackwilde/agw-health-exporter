@@ -7,9 +7,10 @@ import (
 
 func TestServerConfig(t *testing.T) {
 	tests := []struct {
-		name  string
-		input ServerConfig
-		want  ServerConfig
+		name    string
+		runtime string
+		input   ServerConfig
+		want    ServerConfig
 	}{
 		{
 			name:  "check defaults",
@@ -37,10 +38,34 @@ func TestServerConfig(t *testing.T) {
 				ListenAddress: "0.0.0.0",
 			},
 		},
+		{
+			name:    "check container runtime",
+			runtime: "container",
+			input:   ServerConfig{},
+			want: ServerConfig{
+				Port:          9090,
+				ListenAddress: "0.0.0.0",
+			},
+		},
+		{
+			name:    "check container runtime with custom address",
+			runtime: "container",
+			input: ServerConfig{
+				ListenAddress: "127.0.0.1",
+			},
+			want: ServerConfig{
+				Port:          9090,
+				ListenAddress: "127.0.0.1",
+			},
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.runtime != "" {
+				os.Setenv("EXPORTER_RUNTIME", tc.runtime)
+				defer os.Unsetenv("EXPORTER_RUNTIME")
+			}
 			cfg := tc.input
 			cfg.setDefaults()
 

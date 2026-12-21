@@ -1,6 +1,9 @@
 package config
 
-import "fmt"
+import (
+	"fmt"
+	"os"
+)
 
 const (
 	minPort              = 1
@@ -16,7 +19,11 @@ type ServerConfig struct {
 
 func (cfg *ServerConfig) setDefaults() {
 	if cfg.ListenAddress == "" {
-		cfg.ListenAddress = defaultListenAddress
+		if os.Getenv("EXPORTER_RUNTIME") == "container" {
+			cfg.ListenAddress = "0.0.0.0"
+		} else {
+			cfg.ListenAddress = defaultListenAddress
+		}
 	}
 	if cfg.Port == 0 {
 		cfg.Port = defaultPort
