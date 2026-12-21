@@ -1,0 +1,33 @@
+server:
+  listen_address: "127.0.0.1"
+  port: 9090
+
+poller:
+  interval_seconds: 30
+  timeout_seconds: 2
+  concurrency: 5
+
+azure:
+  auth:
+    azure-cli:
+      type: azure_cli
+
+    service-principal:
+      type: service_principal
+      tenant_id: "env:AZURE_TENANT_ID"
+      client_id: "env:AZURE_CLIENT_ID"
+      client_secret: "env:AZURE_CLIENT_SECRET"
+
+    managed-identity:
+      type: managed_identity
+      # Omit all identifiers for system-assigned identity.
+      # For user-assigned identity, specify ONE of:
+      # client_id: "env:AZURE_CLIENT_ID"
+      # object_id: "env:AZURE_OBJECT_ID"
+      # resource_id: "env:AZURE_RESOURCE_ID"
+
+  application_gateways:
+    - name: "example-agw"
+      resource_group: "example-rg"
+      subscription_id: "00000000-0000-0000-0000-000000000000"
+      auth_profile: azure-cli
