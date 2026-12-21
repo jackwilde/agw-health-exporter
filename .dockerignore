@@ -1,0 +1,25 @@
+# Git
+.git
+.github
+
+# Binaries for programs and plugins
+*.exe
+*.test
+*.out
+
+# Build directories
+dist/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
+
+# Local configuration and secrets
+.env
+.env.*
+config.yaml
+
+# Go workspace
+go.work
+go.work.sum
