@@ -88,6 +88,7 @@ Define named profiles under `azure.auth`. Each gateway references a profile by n
 - **Azure CLI:** Set `type: azure_cli` and sign in with `az login` on the host running the exporter.
 - **Service principal:** Set `type: service_principal` and provide `tenant_id`, `client_id`, and `client_secret`.
 - **Managed identity:** Set `type: managed_identity`. Omit identifiers for a system-assigned identity, or provide one of `client_id`, `object_id`, or `resource_id` for a user-assigned identity.
+- **Workload identity:** Set `type: workload_identity`. Configure `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_FEDERATED_TOKEN_FILE` in the workload identity environment.
 
 #### Application Gateways
 
@@ -98,14 +99,16 @@ azure:
   auth:
     azure-cli:
       type: azure_cli
+    workload-identity:
+      type: workload_identity
   application_gateways:
     - name: "example-agw"
       resource_group: "example-rg"
       subscription_id: "00000000-0000-0000-0000-000000000000"
-      auth_profile: azure-cli
+      auth_profile: workload-identity
 ```
 
-Use distinct gateway names across the configuration: the Prometheus metrics use the gateway name as a label, not its subscription or resource group.
+Gateways may share a name if their resource group or subscription differs. All gateway metrics include `gateway`, `resource_group`, and `subscription_id` labels.
 
 ## Usage
 
@@ -136,9 +139,9 @@ Send `SIGINT` or `SIGTERM` to stop the HTTP server and background poller.
 
 | Metric | Labels | Description |
 | --- | --- | --- |
-| `azure_appgw_backend_health` | `gateway`, `backend_pool`, `http_settings`, `address` | Backend health: `1` for Healthy, `0` for Unhealthy, and `2` for Unknown. |
-| `azure_appgw_collection_success` | `gateway` | `1` when the latest gateway refresh succeeded, otherwise `0`. |
-| `azure_appgw_last_success_timestamp_seconds` | `gateway` | Unix timestamp of the last successful gateway refresh. |
+| `azure_appgw_backend_health` | `gateway`, `resource_group`, `subscription_id`, `backend_pool`, `http_settings`, `address` | Backend health: `1` for Healthy, `0` for Unhealthy, and `2` for Unknown. |
+| `azure_appgw_collection_success` | `gateway`, `resource_group`, `subscription_id` | `1` when the latest gateway refresh succeeded, otherwise `0`. |
+| `azure_appgw_last_success_timestamp_seconds` | `gateway`, `resource_group`, `subscription_id` | Unix timestamp of the last successful gateway refresh. |
 
 Before the first successful refresh, backend health and last-success metrics are absent. After a failed refresh, the exporter retains the last successful data: backend health metrics remain available until the cache TTL expires, while the last-success timestamp remains available. Unrecognised backend health statuses are not emitted.
 

@@ -76,7 +76,6 @@ func TestCollector_Collect(t *testing.T) {
 	stale := time.Now().Add(-2 * time.Hour).Truncate(time.Second)
 	probes := []azure.HealthProbe{
 		{
-			Gateway:      "gateway1",
 			BackendPool:  "pool1",
 			HTTPSettings: "http-settings1",
 			Address:      "address1",
@@ -88,13 +87,17 @@ func TestCollector_Collect(t *testing.T) {
 		labels map[string]string
 	}
 	gatewayLabels := map[string]string{
-		"gateway": "gateway1",
+		"gateway":         "gateway1",
+		"resource_group":  "resource-group",
+		"subscription_id": "subscription",
 	}
 	healthLabels := map[string]string{
-		"gateway":       "gateway1",
-		"backend_pool":  "pool1",
-		"http_settings": "http-settings1",
-		"address":       "address1",
+		"gateway":         "gateway1",
+		"resource_group":  "resource-group",
+		"subscription_id": "subscription",
+		"backend_pool":    "pool1",
+		"http_settings":   "http-settings1",
+		"address":         "address1",
 	}
 	tests := []struct {
 		name  string
@@ -248,7 +251,6 @@ func TestCollectorHTTPMetrics(t *testing.T) {
 			LastSuccess: time.Now(),
 			Probes: []azure.HealthProbe{
 				{
-					Gateway:      "gateway1",
 					BackendPool:  "pool1",
 					HTTPSettings: "http-settings1",
 					Address:      "address1",
@@ -273,10 +275,69 @@ func TestCollectorHTTPMetrics(t *testing.T) {
 		t.Errorf("Content-Type = %q, want Prometheus text format", contentType)
 	}
 	for _, sample := range []string{
-		`azure_appgw_collection_success{gateway="gateway1"} 1`,
-		`azure_appgw_backend_health{address="address1",backend_pool="pool1",gateway="gateway1",http_settings="http-settings1"} 1`,
+		`azure_appgw_collection_success{gateway="gateway1",resource_group="resource-group",subscription_id="subscription"} 1`,
+		`azure_appgw_backend_health{address="address1",backend_pool="pool1",gateway="gateway1",http_settings="http-settings1",resource_group="resource-group",subscription_id="subscription"} 1`,
 	} {
 		if !strings.Contains(response.Body.String(), sample) {
+			t.Errorf("response missing sample %q", sample)
+		}
+	}
+}
+
+func TestCollectorHTTPMetricsSameGatewayName(t *testing.T) {
+	first := config.ApplicationGatewayConfig{
+		Name:           "gateway",
+		ResourceGroup:  "resource-group-1",
+		SubscriptionID: "subscription-1",
+	}
+	second := config.ApplicationGatewayConfig{
+		Name:           "gateway",
+		ResourceGroup:  "resource-group-2",
+		SubscriptionID: "subscription-1",
+	}
+	third := config.ApplicationGatewayConfig{
+		Name:           "gateway",
+		ResourceGroup:  "resource-group-1",
+		SubscriptionID: "subscription-2",
+	}
+	probes := []azure.HealthProbe{{
+		BackendPool:  "pool",
+		HTTPSettings: "http",
+		Address:      "address",
+		Health:       "Healthy",
+	}}
+	cache := testCacheReader{
+		first.ID():  {Success: true, LastSuccess: time.Now(), Probes: probes},
+		second.ID(): {Success: true, LastSuccess: time.Now(), Probes: probes},
+		third.ID():  {Success: true, LastSuccess: time.Now(), Probes: probes},
+	}
+	collector := newCollectorWithCache(first, cache)
+	collector.cfg.Azure.ApplicationGateways = append(collector.cfg.Azure.ApplicationGateways, second, third)
+	registry := prometheus.NewRegistry()
+	if err := registry.Register(collector); err != nil {
+		t.Fatal(err)
+	}
+
+	response := httptest.NewRecorder()
+	promhttp.HandlerFor(registry, promhttp.HandlerOpts{}).ServeHTTP(
+		response, httptest.NewRequest(http.MethodGet, "/metrics", nil),
+	)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
+	}
+	body := response.Body.String()
+	for _, sample := range []string{
+		`azure_appgw_collection_success{gateway="gateway",resource_group="resource-group-1",subscription_id="subscription-1"} 1`,
+		`azure_appgw_collection_success{gateway="gateway",resource_group="resource-group-2",subscription_id="subscription-1"} 1`,
+		`azure_appgw_collection_success{gateway="gateway",resource_group="resource-group-1",subscription_id="subscription-2"} 1`,
+		`azure_appgw_last_success_timestamp_seconds{gateway="gateway",resource_group="resource-group-1",subscription_id="subscription-1"} `,
+		`azure_appgw_last_success_timestamp_seconds{gateway="gateway",resource_group="resource-group-2",subscription_id="subscription-1"} `,
+		`azure_appgw_last_success_timestamp_seconds{gateway="gateway",resource_group="resource-group-1",subscription_id="subscription-2"} `,
+		`azure_appgw_backend_health{address="address",backend_pool="pool",gateway="gateway",http_settings="http",resource_group="resource-group-1",subscription_id="subscription-1"} 1`,
+		`azure_appgw_backend_health{address="address",backend_pool="pool",gateway="gateway",http_settings="http",resource_group="resource-group-2",subscription_id="subscription-1"} 1`,
+		`azure_appgw_backend_health{address="address",backend_pool="pool",gateway="gateway",http_settings="http",resource_group="resource-group-1",subscription_id="subscription-2"} 1`,
+	} {
+		if !strings.Contains(body, sample) {
 			t.Errorf("response missing sample %q", sample)
 		}
 	}
@@ -319,14 +380,19 @@ func TestCollector_collectHealthProbeMetrics(t *testing.T) {
 			collector := New(nil, nil)
 			ch := make(chan prometheus.Metric, 1)
 			probe := azure.HealthProbe{
-				Gateway:      "gateway1",
 				BackendPool:  "pool1",
 				HTTPSettings: "http-settings1",
 				Address:      "address1",
 				Health:       tc.health,
 			}
 
-			collector.collectHealthProbeMetrics(ch, []azure.HealthProbe{probe})
+			agw := config.ApplicationGatewayConfig{
+				Name:           "gateway1",
+				ResourceGroup:  "resource-group",
+				SubscriptionID: "subscription",
+			}
+
+			collector.collectHealthProbeMetrics(ch, agw, []azure.HealthProbe{probe})
 			close(ch)
 
 			if got := len(ch); got != tc.wantMetrics {
@@ -360,10 +426,12 @@ func TestCollector_collectHealthProbeMetrics(t *testing.T) {
 				labels[label.GetName()] = label.GetValue()
 			}
 			wantLabels := map[string]string{
-				"gateway":       "gateway1",
-				"backend_pool":  "pool1",
-				"http_settings": "http-settings1",
-				"address":       "address1",
+				"gateway":         "gateway1",
+				"resource_group":  "resource-group",
+				"subscription_id": "subscription",
+				"backend_pool":    "pool1",
+				"http_settings":   "http-settings1",
+				"address":         "address1",
 			}
 			if !reflect.DeepEqual(labels, wantLabels) {
 				t.Errorf("labels = %v, want %v", labels, wantLabels)

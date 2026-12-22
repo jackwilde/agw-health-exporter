@@ -156,7 +156,7 @@ func TestMetricsHandler(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
 	}
-	sample := `azure_appgw_collection_success{gateway="gateway"} 0`
+	sample := `azure_appgw_collection_success{gateway="gateway",resource_group="resource-group",subscription_id="subscription"} 0`
 	if !strings.Contains(response.Body.String(), sample) {
 		t.Errorf("response missing sample %q", sample)
 	}
