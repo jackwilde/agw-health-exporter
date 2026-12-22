@@ -32,6 +32,8 @@ LABEL org.opencontainers.image.title="Azure Application Gateway Health Exporter"
 
 ENV EXPORTER_RUNTIME=container
 
+WORKDIR /
+
 COPY --from=builder /agw-health-exporter /agw-health-exporter
 
 USER nonroot:nonroot
