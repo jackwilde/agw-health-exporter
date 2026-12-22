@@ -92,7 +92,7 @@ func (cfg *AuthConfig) resolveValues() error {
 func (cfg *AuthConfig) Validate() error {
 	switch cfg.Type {
 
-	case azure.AzCLICredential:
+	case azure.AzCLICredential, azure.WorkloadIdentityCredential:
 
 	case azure.ManagedIdentityCredential:
 		count := 0

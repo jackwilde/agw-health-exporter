@@ -8,6 +8,10 @@ import (
 )
 
 func TestNewCredential(t *testing.T) {
+	t.Setenv("AZURE_CLIENT_ID", "client-id")
+	t.Setenv("AZURE_TENANT_ID", "00000000-0000-0000-0000-000000000000")
+	t.Setenv("AZURE_FEDERATED_TOKEN_FILE", "/path/to/token")
+
 	tests := []struct {
 		name    string
 		opts    CredentialOptions
@@ -60,6 +64,13 @@ func TestNewCredential(t *testing.T) {
 			opts: CredentialOptions{
 				Type:       ManagedIdentityCredential,
 				ResourceID: "resource-id",
+			},
+			wantErr: false,
+		},
+		{
+			name: "workload identity credential",
+			opts: CredentialOptions{
+				Type: WorkloadIdentityCredential,
 			},
 			wantErr: false,
 		},
