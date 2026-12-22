@@ -28,6 +28,12 @@ func validManagedIdentityAuth() AuthConfig {
 	}
 }
 
+func validWorkloadIdentityAuth() AuthConfig {
+	return AuthConfig{
+		Type: azure.WorkloadIdentityCredential,
+	}
+}
+
 func validApplicationGatewayConfig() ApplicationGatewayConfig {
 	return ApplicationGatewayConfig{
 		Name:           "test-gateway",
@@ -67,6 +73,11 @@ func TestAuthValidate(t *testing.T) {
 		{
 			name:    "Valid system assigned managed id config",
 			input:   validManagedIdentityAuth(),
+			wantErr: false,
+		},
+		{
+			name:    "Valid workload managed id config",
+			input:   validWorkloadIdentityAuth(),
 			wantErr: false,
 		},
 		{

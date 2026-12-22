@@ -13,6 +13,7 @@ const (
 	AzCLICredential            CredentialType = "azure_cli"
 	ServicePrincipalCredential CredentialType = "service_principal"
 	ManagedIdentityCredential  CredentialType = "managed_identity"
+	WorkloadIdentityCredential CredentialType = "workload_identity"
 )
 
 type CredentialOptions struct {
@@ -77,6 +78,9 @@ func NewCredential(opts CredentialOptions) (azcore.TokenCredential, error) {
 			}
 		}
 		cred, err = azidentity.NewManagedIdentityCredential(miOpts)
+
+	case WorkloadIdentityCredential:
+		cred, err = azidentity.NewWorkloadIdentityCredential(nil)
 
 	default:
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedCredentialType, opts.Type)
