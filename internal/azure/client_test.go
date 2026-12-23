@@ -233,7 +233,7 @@ func TestClientGetBackendHealthSuccess(t *testing.T) {
 		"subscription-id",
 		testCredential{},
 		&arm.ClientOptions{
-			Transport: transport,
+			ClientOptions: policy.ClientOptions{Transport: transport},
 		},
 	)
 	if err != nil {
