@@ -25,15 +25,6 @@ func newValidCredential(t *testing.T) azcore.TokenCredential {
 	return cred
 }
 
-func newValidClient(t *testing.T) *Client {
-	cred := newValidCredential(t)
-	client, err := NewClient("subscription-id", cred)
-	if err != nil {
-		t.Fatal("failed to create test client:", err)
-	}
-	return client
-}
-
 func TestNewClient(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -155,14 +146,12 @@ func TestMapBackendHealth(t *testing.T) {
 			},
 			want: []HealthProbe{
 				{
-					Gateway:      "gateway",
 					BackendPool:  "pool",
 					HTTPSettings: "settings",
 					Address:      "10.0.0.1",
 					Health:       "Up",
 				},
 				{
-					Gateway:      "gateway",
 					BackendPool:  "pool",
 					HTTPSettings: "settings",
 					Address:      "10.0.0.2",
@@ -187,11 +176,7 @@ func TestMapBackendHealth(t *testing.T) {
 					},
 				},
 			},
-			want: []HealthProbe{
-				{
-					Gateway: "gateway",
-				},
-			},
+			want: []HealthProbe{{}},
 		},
 		{
 			name: "empty response",
@@ -200,7 +185,7 @@ func TestMapBackendHealth(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := mapBackendHealth("gateway", tc.health)
+			got := mapBackendHealth(tc.health)
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("mapBackendHealth() = %+v, want %+v", got, tc.want)
 			}
@@ -248,9 +233,7 @@ func TestClientGetBackendHealthSuccess(t *testing.T) {
 		"subscription-id",
 		testCredential{},
 		&arm.ClientOptions{
-			ClientOptions: policy.ClientOptions{
-				Transport: transport,
-			},
+			ClientOptions: policy.ClientOptions{Transport: transport},
 		},
 	)
 	if err != nil {
@@ -263,7 +246,6 @@ func TestClientGetBackendHealthSuccess(t *testing.T) {
 	}
 	want := []HealthProbe{
 		{
-			Gateway:      "gateway",
 			BackendPool:  "pool",
 			HTTPSettings: "http",
 			Address:      "10.0.0.1",
@@ -325,9 +307,7 @@ func TestClientGetBackendHealthErrors(t *testing.T) {
 				"subscription-id",
 				testCredential{},
 				&arm.ClientOptions{
-					ClientOptions: policy.ClientOptions{
-						Transport: transport,
-					},
+					ClientOptions: policy.ClientOptions{Transport: transport},
 				},
 			)
 			if err != nil {

@@ -18,7 +18,6 @@ func NewClient(subID string, cred azcore.TokenCredential) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to create client: %w", err)
 	}
-
 	client := clientFactory.NewApplicationGatewaysClient()
 
 	return &Client{
@@ -39,10 +38,10 @@ func (c *Client) GetBackendHealth(
 		return nil, fmt.Errorf("failed to poll the result: %w", err)
 	}
 
-	return mapBackendHealth(applicationGatewayName, resp.ApplicationGatewayBackendHealth), nil
+	return mapBackendHealth(resp.ApplicationGatewayBackendHealth), nil
 }
 
-func mapBackendHealth(gatewayName string, health armnetwork.ApplicationGatewayBackendHealth) []HealthProbe {
+func mapBackendHealth(health armnetwork.ApplicationGatewayBackendHealth) []HealthProbe {
 	var healthProbes []HealthProbe
 	for _, bp := range health.BackendAddressPools {
 		if bp == nil || bp.BackendAddressPool == nil {
@@ -57,7 +56,6 @@ func mapBackendHealth(gatewayName string, health armnetwork.ApplicationGatewayBa
 					continue
 				}
 				hp := HealthProbe{
-					Gateway:     gatewayName,
 					BackendPool: resourceName(stringValue(bp.BackendAddressPool.ID)),
 				}
 				hp.HTTPSettings = resourceName(stringValue(bhsc.BackendHTTPSettings.ID))

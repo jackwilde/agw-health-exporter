@@ -47,22 +47,28 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 			prometheus.GaugeValue,
 			boolToFloat64(cache.Success),
 			agw.Name,
+			agw.ResourceGroup,
+			agw.SubscriptionID,
 		)
 		if !cache.LastSuccess.IsZero() {
 			if time.Since(cache.LastSuccess) <= time.Duration(c.cfg.Poller.CacheTTL)*time.Second {
-				c.collectHealthProbeMetrics(ch, cache.Probes)
+				c.collectHealthProbeMetrics(ch, agw, cache.Probes)
 			}
 			ch <- prometheus.MustNewConstMetric(
 				c.metrics.lastSuccessTimestamp,
 				prometheus.GaugeValue,
 				float64(cache.LastSuccess.Unix()),
 				agw.Name,
+				agw.ResourceGroup,
+				agw.SubscriptionID,
 			)
 		}
 	}
 }
 
-func (c *Collector) collectHealthProbeMetrics(ch chan<- prometheus.Metric, probes []azure.HealthProbe) {
+func (c *Collector) collectHealthProbeMetrics(
+	ch chan<- prometheus.Metric, agw config.ApplicationGatewayConfig, probes []azure.HealthProbe,
+) {
 	for _, probe := range probes {
 		healthValue, ok := healthValues[probe.Health]
 		if !ok {
@@ -72,7 +78,9 @@ func (c *Collector) collectHealthProbeMetrics(ch chan<- prometheus.Metric, probe
 			c.metrics.healthProbe,
 			prometheus.GaugeValue,
 			healthValue,
-			probe.Gateway,
+			agw.Name,
+			agw.ResourceGroup,
+			agw.SubscriptionID,
 			probe.BackendPool,
 			probe.HTTPSettings,
 			probe.Address,
